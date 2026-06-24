@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simple Car Game</title>
+<style>
+    body {
+        margin: 0;
+        padding: 0;
+        background: #222222;
+        overflow: hidden;
+        font-family: Arial, sans-serif;
+    }
+    #gameArea {
+        position: relative;
+        margin: auto;
+        background: lch(36.15% 0.01 296.81);
+        width: 400px;
+        height: 600px;
+        border: 2px solid #fff;
+        overflow: hidden;
+    }
+    .car {
+        position: absolute;
+        bottom: 20px;
+        left: 180px;
+        width: 40px;
+        height: 80px;
+        background: red;
+        border-radius: 5px;
+    }
+    .line {
+        position: absolute;
+        width: 10px;
+        height: 100px;
+        background: white;
+        left: 195px;
+    }
+    .enemy {
+        position: absolute;
+        width: 40px;
+        height: 80px;
+        background: yellow;
+        border-radius: 5px;
+    }
+    #score {
+        color: white;
+        font-size: 20px;
+        padding: 10px;
+    }
+</style>
+</head>
+<body>
+
+<div id="score">Score: 0</div>
+<div id="gameArea"></div>
+
+<script>
+const gameArea = document.getElementById('gameArea');
+const scoreDisplay = document.getElementById('score');
+
+let player = { speed: 5, score: 0, x: 0, y: 0 };
+let keys = { ArrowUp: false, ArrowDown: false, ArrowLeft: false, ArrowRight: false };
+let gameActive = false;
+
+// Create player's car
+let car = document.createElement('div');
+car.classList.add('car');
+gameArea.appendChild(car);
+
+// Create road lines
+for (let i = 0; i < 5; i++) {
+    let line = document.createElement('div');
+    line.classList.add('line');
+    line.y = i * 150;
+    line.style.top = line.y + 'px';
+    gameArea.appendChild(line);
+}
+
+// Create enemy cars
+function createEnemy(yPos) {
+    let enemy = document.createElement('div');
+    enemy.classList.add('enemy');
+    enemy.y = yPos;
+    enemy.style.top = enemy.y + 'px';
+    enemy.style.left = Math.floor(Math.random() * 3) * 130 + 30 + 'px';
+    gameArea.appendChild(enemy);
+}
+createEnemy(-300);
+createEnemy(-600);
+createEnemy(-900);
+
+// Key events
+document.addEventListener('keydown', e => {
+    e.preventDefault();
+    keys[e.key] = true;
+});
+document.addEventListener('keyup', e => {
+    e.preventDefault();
+    keys[e.key] = false;
+});
+
+// Collision detection
+function isCollide(a, b) {
+    let aRect = a.getBoundingClientRect();
+    let bRect = b.getBoundingClientRect();
+    return !(
+        aRect.bottom < bRect.top ||
+        aRect.top > bRect.bottom ||
+        aRect.right < bRect.left ||
+        aRect.left > bRect.right
+    );
+}
+
+// Game loop
+function gamePlay() {
+    if (!gameActive) return;
+
+    let lines = document.querySelectorAll('.line');
+    lines.forEach(line => {
+        line.y += player.speed;
+        if (line.y > 600) line.y -= 750;
+        line.style.top = line.y + 'px';
+    });
+
+    let enemies = document.querySelectorAll('.enemy');
+    enemies.forEach(enemy => {
+        if (isCollide(car, enemy)) {
+            gameActive = false;
+            alert('Game Over! Your score: ' + player.score);
+        }
+        enemy.y += player.speed;
+        if (enemy.y > 600) {
+            enemy.y = -200;
+            enemy.style.left = Math.floor(Math.random() * 3) * 130 + 30 + 'px';
+            player.score++;
+            scoreDisplay.textContent = 'Score: ' + player.score;
+        }
+        enemy.style.top = enemy.y + 'px';
+    });
+
+    if (keys.ArrowUp && player.y > 0) player.y -= player.speed;
+    if (keys.ArrowDown && player.y < 520) player.y += player.speed;
+    if (keys.ArrowLeft && player.x > 0) player.x -= player.speed;
+    if (keys.ArrowRight && player.x < 360) player.x += player.speed;
+
+    car.style.top = player.y + 'px';
+    car.style.left = player.x + 'px';
+
+    requestAnimationFrame(gamePlay);
+}
+
+// Start game
+function startGame() {
+    player.x = car.offsetLeft;
+    player.y = car.offsetTop;
+    player.score = 0;
+    gameActive = true;
+    requestAnimationFrame(gamePlay);
+}
+
+startGame();
+</script>
+
+</body>
+</html>
